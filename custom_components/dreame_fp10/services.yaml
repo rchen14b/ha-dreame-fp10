@@ -1,0 +1,57 @@
+standby:
+  target:
+    entity:
+      integration: dreame_fp10
+      domain: fan
+
+wake:
+  target:
+    entity:
+      integration: dreame_fp10
+      domain: fan
+
+set_mode:
+  target:
+    entity:
+      integration: dreame_fp10
+      domain: fan
+  fields:
+    mode:
+      required: true
+      example: Smart
+      selector:
+        select:
+          options:
+            - Smart
+            - Sleep
+            - Customize
+            - Pet
+set_fan_level:
+  target:
+    entity:
+      integration: dreame_fp10
+      domain: fan
+  fields:
+    level:
+      required: true
+      example: 5
+      selector:
+        number:
+          min: 1
+          max: 10
+          mode: slider
+set_off_timer:
+  target:
+    entity:
+      integration: dreame_fp10
+      domain: fan
+  fields:
+    hours:
+      required: true
+      example: 2
+      selector:
+        number:
+          min: 0
+          max: 12
+          unit_of_measurement: h
+          mode: slider

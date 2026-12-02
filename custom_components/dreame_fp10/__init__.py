@@ -6,7 +6,7 @@ from homeassistant.const import CONF_USERNAME, CONF_PASSWORD, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from .api import DreameCloudAPI, DreameAirPurifier
-from .const import DOMAIN, SCAN_INTERVAL, CONF_COUNTRY
+from .const import DOMAIN, SCAN_INTERVAL, CONF_COUNTRY, CONF_OFF_BEHAVIOR, OFF_STANDBY
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.FAN, Platform.LIGHT, Platform.SELECT, Platform.SENSOR, Platform.SWITCH, Platform.NUMBER, Platform.BUTTON]
@@ -19,6 +19,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if not devices:
         return False
     purifiers = [DreameAirPurifier(api, d) for d in devices]
+    off_behavior = entry.options.get(CONF_OFF_BEHAVIOR, OFF_STANDBY)
+    for p in purifiers:
+        p.off_behavior = off_behavior
 
     async def async_update():
         for p in purifiers:
@@ -28,7 +31,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {"coordinator": coordinator, "purifiers": purifiers, "api": api}
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
+
+async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
