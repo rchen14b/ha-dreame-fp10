@@ -8,8 +8,8 @@ CONF_COUNTRY = "country"
 COUNTRY_OPTIONS = ["us", "cn", "eu", "sg", "kr"]
 
 # What "turn off" does. "sleep" keeps the fan running in Sleep mode at speed 1
-# (original behaviour); "standby" sends the real power toggle, for units that
-# stay cloud-connected in standby and can be woken remotely.
+# (original behaviour); "standby" sends the app's power action, which keeps
+# the device cloud-connected so it can be woken remotely.
 CONF_OFF_BEHAVIOR = "off_behavior"
 OFF_SLEEP = "sleep"
 OFF_STANDBY = "standby"
