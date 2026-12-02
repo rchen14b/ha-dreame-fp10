@@ -1,0 +1,19 @@
+{
+  "services": {
+    "standby": {
+      "service": "mdi:power-sleep"
+    },
+    "wake": {
+      "service": "mdi:power"
+    },
+    "set_mode": {
+      "service": "mdi:air-filter"
+    },
+    "set_fan_level": {
+      "service": "mdi:fan"
+    },
+    "set_off_timer": {
+      "service": "mdi:timer-outline"
+    }
+  }
+}

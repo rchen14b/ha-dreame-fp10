@@ -426,6 +426,14 @@ class DreameAirPurifier:
             self.toggle_power()
             return self.set_mode(MODE_SMART)
 
+    def standby(self) -> bool:
+        """Real standby, whatever the off-behaviour option says."""
+        return self.toggle_power() if self._power else True
+
+    def wake(self) -> bool:
+        """Wake from standby; the device resumes its last mode."""
+        return True if self._power else self.toggle_power()
+
     def turn_off(self) -> bool:
         """Turn off: real standby, or Sleep mode at minimum speed (sleep behaviour).
 

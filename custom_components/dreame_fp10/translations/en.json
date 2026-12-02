@@ -26,5 +26,45 @@
         }
       }
     }
+  },
+  "services": {
+    "standby": {
+      "name": "Standby",
+      "description": "Powers the purifier down to standby. It stays connected, so Wake can start it again."
+    },
+    "wake": {
+      "name": "Wake",
+      "description": "Starts the purifier from standby in the mode it was last in."
+    },
+    "set_mode": {
+      "name": "Set mode",
+      "description": "Switches the purifier to Smart, Sleep, Customize or Pet mode.",
+      "fields": {
+        "mode": {
+          "name": "Mode",
+          "description": "The mode to switch to."
+        }
+      }
+    },
+    "set_fan_level": {
+      "name": "Set fan level",
+      "description": "Sets the fan to a level from 1 to 10. This switches the purifier to Customize mode.",
+      "fields": {
+        "level": {
+          "name": "Level",
+          "description": "Fan level, 1 (quietest) to 10."
+        }
+      }
+    },
+    "set_off_timer": {
+      "name": "Set off timer",
+      "description": "Turns the purifier off after a number of hours. 0 clears the timer.",
+      "fields": {
+        "hours": {
+          "name": "Hours",
+          "description": "Hours until the purifier turns off (0 to 12)."
+        }
+      }
+    }
   }
 }

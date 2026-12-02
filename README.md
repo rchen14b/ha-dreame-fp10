@@ -15,6 +15,9 @@ Custom Home Assistant integration for the **Dreame FP10 Air Purifier** (model `d
 - **Fan speed** — 10 speed levels (10% steps in HA)
 - Setting fan speed automatically switches to Customize mode
 
+### Automation Actions
+The integration adds its own actions, listed under **Dreame FP10 Air Purifier** in the automation editor: **Standby**, **Wake**, **Set mode**, **Set fan level** (1–10) and **Set off timer** (0–12 h). They read more clearly than the generic fan, select and number actions.
+
 ### Ambient Light
 - The FP10's light strip as a real HA **light entity**: on/off, brightness (0–100%), and a **Breathing** effect — all verified read+write against a live device
 - The app's Nature/Bright presets are just brightness levels (50 / 80); pick any value in HA
