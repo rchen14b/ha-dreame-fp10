@@ -15,5 +15,16 @@
       "invalid_auth": "Invalid credentials",
       "no_devices": "No air purifiers found on this account"
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Power-off behaviour",
+        "description": "\"sleep\" keeps the purifier running in Sleep mode at speed 1 when turned off (for units that lose the cloud connection in standby). \"standby\" really powers it off, for units that stay connected in standby and can be woken from the app.",
+        "data": {
+          "off_behavior": "When turned off"
+        }
+      }
+    }
   }
 }

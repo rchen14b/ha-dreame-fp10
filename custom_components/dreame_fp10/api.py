@@ -84,8 +84,13 @@ MODE_NAME_TO_VALUE = {v: k for k, v in MODE_NAMES.items()}
 TIMER_MIN_HOURS = 0
 TIMER_MAX_HOURS = 12
 
-# Power: MUST use toggle action (set_properties times out on siid 2 piid 1)
-ACTION_TOGGLE_POWER = {"siid": 2, "aiid": 3}
+# Power: action siid 2 / aiid 1 with in [{piid 1, value 1=on / 0=standby}],
+# as the Dreamehome app sends it (verified live on an FP10, both directions;
+# same as the PM30, KalfDmytro/dreame-pm30-integration). The device stays
+# cloud-connected in standby. Writing the (2,1) property is accepted by the
+# cloud but ignored by the device. NEVER use aiid 3: it powers the FP10 fully
+# off, Wi-Fi included, and it needs a network re-setup to come back.
+ACTION_POWER = {"siid": 2, "aiid": 1}
 
 
 class DreameCloudAPI:
@@ -213,7 +218,7 @@ class DreameCloudAPI:
 
         retries only applies to transport failures and must stay 0 for writes:
         a timed-out set_properties/action may still have executed server-side
-        (retrying the power-toggle action could double-toggle the device).
+        (a retried action may run twice on the device).
         """
         if not self._refresh_login():
             return None
@@ -305,6 +310,8 @@ class DreameAirPurifier:
         self._timer_hours = 0
         self._available = True
         self._seen_props = set()
+        # "standby" (default) or "sleep" — see const.CONF_OFF_BEHAVIOR
+        self.off_behavior = "standby"
 
     @property
     def unique_id(self): return self._mac.replace(":", "").lower()
@@ -320,9 +327,11 @@ class DreameAirPurifier:
     def available(self): return self._available
     @property
     def is_on(self):
-        """Device is 'on' unless in sleep mode at speed 1 (our soft-off state)."""
+        """Device is 'on' unless in standby, or (sleep behaviour) in our Sleep/speed-1 soft-off state."""
         if not self._power:
             return False
+        if self.off_behavior == "standby":
+            return True
         # Sleep mode + speed 1 = our "off" state
         if self._mode == MODE_SLEEP and self._fan_speed <= 1:
             return False
@@ -400,27 +409,36 @@ class DreameAirPurifier:
         self._timer_hours = all_values.get((6, 8), self._timer_hours)
         return True
 
-    def toggle_power(self) -> bool:
-        return self._api.call_action(self._did, ACTION_TOGGLE_POWER["siid"], ACTION_TOGGLE_POWER["aiid"], host=self._host)
+    def set_power(self, on: bool) -> bool:
+        ok = self._api.call_action(self._did, ACTION_POWER["siid"], ACTION_POWER["aiid"],
+                                   [{"piid": 1, "value": 1 if on else 0}], host=self._host)
+        if ok:
+            # Optimistic: the cloud lags a few seconds behind the action
+            self._power = on
+        return ok
 
     def turn_on(self) -> bool:
-        """Turn on: restore to Smart mode."""
-        # If in standby (power=2), toggle won't work. If in sleep "off", just set mode.
+        """Turn on: wake from standby, or restore Smart mode from the Sleep soft-off."""
+        if self.off_behavior == "standby":
+            # The device resumes the mode it was in before standby.
+            return self.set_power(True)
+        # Sleep behaviour: wake from standby if needed, then leave the Sleep soft-off.
         if self._power:
             # Device is on but in "sleep off" state - switch to Smart
             return self.set_mode(MODE_SMART)
         else:
-            # Try toggle first, then set Smart mode
-            self.toggle_power()
+            self.set_power(True)
             return self.set_mode(MODE_SMART)
 
     def turn_off(self) -> bool:
-        """Turn off: switch to Sleep mode at minimum speed (keeps device cloud-connected).
+        """Turn off: real standby, or Sleep mode at minimum speed (sleep behaviour).
 
         Speed is written FIRST: a manual speed write can bounce the device
         into Customize mode, so Sleep must be the last write.
         """
-        # Don't actually power off - device can't be woken remotely
+        if self.off_behavior == "standby":
+            return self.set_power(False)
+        # Sleep behaviour: don't power off, for units that drop off the cloud in standby
         self.set_fan_speed(1)
         return self.set_mode(MODE_SLEEP)
 
