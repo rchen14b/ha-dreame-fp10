@@ -64,7 +64,7 @@ The FP10 has no voice-interaction features; its only sound is the keypress tone.
 ## Important Notes
 
 ### Power Behavior
-By default "turn off" sends the purifier to real standby (the same power toggle the Dreamehome app uses). In standby the FP10 stays connected to the cloud, so "turn on" wakes it again in the mode it was last in.
+By default "turn off" sends the purifier to real standby (the same power command the Dreamehome app uses). In standby the FP10 stays connected to the cloud, so "turn on" wakes it again in the mode it was last in.
 
 If your unit drops off the cloud in standby, open the integration's **Configure** dialog and set **When turned off** to `sleep`. "Turn off" then switches to Sleep mode at the lowest fan speed instead, and "turn on" goes back to Smart mode.
 
@@ -103,7 +103,7 @@ Not found on the FP10: temperature, humidity, and TVOC readings (the marketing-s
 
 **Probe caveat:** the cloud returns value `0` (success code) for many properties that don't exist — siids 8–12 read `0` for every piid. A `0` in probe output does not prove a property is real; only non-trivial values and app cross-checks do.
 
-**Key protocol note:** power control requires a toggle action (`siid=2, aiid=3`) — direct property writes to `siid=2, piid=1` time out. Everything else uses normal `set_properties`.
+**Key protocol note:** power is the action `siid=2, aiid=1` with `in: [{"piid": 1, "value": 1}]` for on and `0` for standby, as the Dreamehome app sends it; the FP10 stays cloud-connected in standby. Writing the `siid=2, piid=1` property is accepted by the cloud but ignored by the device. **Do not use `aiid=3`:** it powers the FP10 fully off, Wi-Fi included, and only a network re-setup brings it back. Everything else uses normal `set_properties`.
 
 ### Verifying the map on your FP10
 
