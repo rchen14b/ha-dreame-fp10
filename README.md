@@ -10,7 +10,7 @@ Custom Home Assistant integration for the **Dreame FP10 Air Purifier** (model `d
 ## Features
 
 ### Fan Entity
-- **Power on/off** — "Off" uses Sleep mode at minimum speed to keep the device cloud-connected (Dreame purifiers cannot be woken remotely from true standby)
+- **Power on/off** — "Off" puts the purifier in standby; it stays cloud-connected and can be woken again (Sleep-mode soft-off available as an option)
 - **Preset modes** — Smart, Sleep, Customize, Pet (all values verified against a live FP10)
 - **Fan speed** — 10 speed levels (10% steps in HA)
 - Setting fan speed automatically switches to Customize mode
@@ -61,11 +61,9 @@ The FP10 has no voice-interaction features; its only sound is the keypress tone.
 ## Important Notes
 
 ### Power Behavior
-Dreame purifiers enter a deep standby when powered off that disconnects them from the cloud entirely. **Neither the Dreamehome app nor this integration can wake the device remotely.** To keep it controllable:
+By default "turn off" sends the purifier to real standby (the same power toggle the Dreamehome app uses). In standby the FP10 stays connected to the cloud, so "turn on" wakes it again in the mode it was last in.
 
-- **"Turn off" in HA** switches to Sleep mode at the lowest fan speed (near silent, minimal power draw)
-- **"Turn on" in HA** switches back to AI Purify mode
-- **Avoid using the physical power button to turn it off** if you want remote control to keep working
+If your unit drops off the cloud in standby, open the integration's **Configure** dialog and set **When turned off** to `sleep`. "Turn off" then switches to Sleep mode at the lowest fan speed instead, and "turn on" goes back to Smart mode.
 
 ### Cloud Polling
 This integration communicates via the Dreame Cloud API (same as the Dreamehome app). It polls for state updates every 30 seconds. Commands are sent through the cloud — there is no local API available for this device.
@@ -112,7 +110,7 @@ The map was produced by sweeping siid 1–12 / piid 1–20 with read-only `get_p
 
 - **Connection timeouts / `TLS handshake timed out`?** The Dreame API runs on non-standard port **13267**, and the path to the US endpoint (`us.iot.dreame.tech`, Alibaba Cloud) is known to suffer transient packet loss that can push TLS handshakes past 10 seconds. Both the integration and the probe script use generous timeouts and retry transport failures automatically — but if it persists: retry in a minute, check that your firewall/ISP isn't blocking outbound port 13267, or try from another network (e.g. phone hotspot) to compare.
 - **Login fails?** Verify your credentials work in the Dreamehome app. The integration uses the same login. Note: the server requires the `Dreame-Rlc` header on all regions (already handled here; older Dreame integrations only sent it for CN and got "invalid credentials" elsewhere).
-- **Device unavailable?** Make sure the purifier is powered on (not in deep standby). Check that it shows online in the Dreamehome app.
+- **Device unavailable?** Check that it shows online in the Dreamehome app.
 - **Commands not working?** Check HA logs under Developer Tools → Logs, search for `dreame_fp10`. Your FP10 may use different property ids than the mapped ones — see the [Property Map](#property-map) notes and open an issue.
 - **State not updating?** The integration polls every 30 seconds. Cloud state can sometimes lag behind physical changes.
 

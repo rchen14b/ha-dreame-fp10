@@ -305,6 +305,8 @@ class DreameAirPurifier:
         self._timer_hours = 0
         self._available = True
         self._seen_props = set()
+        # "standby" (default) or "sleep" — see const.CONF_OFF_BEHAVIOR
+        self.off_behavior = "standby"
 
     @property
     def unique_id(self): return self._mac.replace(":", "").lower()
@@ -320,9 +322,11 @@ class DreameAirPurifier:
     def available(self): return self._available
     @property
     def is_on(self):
-        """Device is 'on' unless in sleep mode at speed 1 (our soft-off state)."""
+        """Device is 'on' unless in standby, or (sleep behaviour) in our Sleep/speed-1 soft-off state."""
         if not self._power:
             return False
+        if self.off_behavior == "standby":
+            return True
         # Sleep mode + speed 1 = our "off" state
         if self._mode == MODE_SLEEP and self._fan_speed <= 1:
             return False
@@ -401,10 +405,18 @@ class DreameAirPurifier:
         return True
 
     def toggle_power(self) -> bool:
-        return self._api.call_action(self._did, ACTION_TOGGLE_POWER["siid"], ACTION_TOGGLE_POWER["aiid"], host=self._host)
+        ok = self._api.call_action(self._did, ACTION_TOGGLE_POWER["siid"], ACTION_TOGGLE_POWER["aiid"], host=self._host)
+        if ok:
+            # Optimistic: the cloud lags a few seconds behind the action
+            self._power = not self._power
+        return ok
 
     def turn_on(self) -> bool:
-        """Turn on: restore to Smart mode."""
+        """Turn on: wake from standby, or restore Smart mode from the Sleep soft-off."""
+        if self.off_behavior == "standby":
+            # The toggle is not idempotent, so only send it from standby;
+            # the device resumes the mode it was in before.
+            return True if self._power else self.toggle_power()
         # If in standby (power=2), toggle won't work. If in sleep "off", just set mode.
         if self._power:
             # Device is on but in "sleep off" state - switch to Smart
@@ -415,12 +427,14 @@ class DreameAirPurifier:
             return self.set_mode(MODE_SMART)
 
     def turn_off(self) -> bool:
-        """Turn off: switch to Sleep mode at minimum speed (keeps device cloud-connected).
+        """Turn off: real standby, or Sleep mode at minimum speed (sleep behaviour).
 
         Speed is written FIRST: a manual speed write can bounce the device
         into Customize mode, so Sleep must be the last write.
         """
-        # Don't actually power off - device can't be woken remotely
+        if self.off_behavior == "standby":
+            return self.toggle_power() if self._power else True
+        # Sleep behaviour: don't power off, for units that drop off the cloud in standby
         self.set_fan_speed(1)
         return self.set_mode(MODE_SLEEP)
 
